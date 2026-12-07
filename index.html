@@ -1,0 +1,123 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>聽妍美事｜空間租借驗證</title>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 30px 20px;
+      background: #f8f5ee;
+      color: #625f55;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+    .card {
+      max-width: 420px;
+      margin: 50px auto;
+      padding: 35px 25px;
+      background: #fffdf8;
+      border-radius: 18px;
+      box-shadow: 0 4px 20px #0000000d;
+    }
+    h2 { color: #829b8d; }
+    button {
+      margin-top: 20px;
+      padding: 13px 30px;
+      border: 0;
+      border-radius: 25px;
+      background: #829b8d;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    #message {
+      line-height: 1.8;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>聽妍美事</h2>
+    <p>空間租借｜LINE 身分驗證</p>
+    <p id="message">正在準備 LINE 身分驗證……</p>
+    <button id="loginButton" hidden onclick="loginLine()">
+      使用 LINE 登入
+    </button>
+  </div>
+
+  <script>
+    const LIFF_ID = '2008392850-fJP2CBEB';
+
+    const GAS_URL =
+      'https://script.google.com/macros/s/AKfycbzjUxYusnaMocrUK_F3y3Ygxhuw6Wx-M7K0Mf8xgBe2SPCZtgW-b2zTEahvMkOFy-E/exec';
+
+    const message = document.getElementById('message');
+    const loginButton = document.getElementById('loginButton');
+
+    function showError(error) {
+      message.textContent =
+        '驗證發生問題：' + (error.message || error);
+      loginButton.hidden = false;
+    }
+
+    function loginLine() {
+      liff.login({
+        redirectUri: location.href
+      });
+    }
+
+    async function start() {
+      try {
+        if (!window.liff) {
+          throw new Error('LINE SDK 載入失敗');
+        }
+
+        await liff.init({ liffId: LIFF_ID });
+
+        if (!liff.isLoggedIn()) {
+          message.textContent = '請使用 LINE 登入，繼續完成身分驗證。';
+          loginButton.hidden = false;
+          return;
+        }
+
+        const idToken = liff.getIDToken();
+
+        if (!idToken) {
+          throw new Error('沒有取得 LINE 身分憑證');
+        }
+
+        message.textContent = 'LINE 身分確認完成，正在建立驗證碼……';
+
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = GAS_URL;
+
+        const tokenInput = document.createElement('input');
+        tokenInput.type = 'hidden';
+        tokenInput.name = 'idToken';
+        tokenInput.value = idToken;
+
+        form.appendChild(tokenInput);
+        document.body.appendChild(form);
+        form.submit();
+
+      } catch (error) {
+        showError(error);
+      }
+    }
+
+    start();
+
+    setTimeout(() => {
+      if (message.textContent.includes('正在準備')) {
+        showError('初始化逾時，請重新開啟頁面。');
+      }
+    }, 20000);
+  </script>
+</body>
+</html>
